@@ -1,66 +1,68 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client"
+
+import { useEffect, useState } from "react";
+
+import Footer from "@/components/Footer";
+import Header from "@/components/Header";
+import { getOpenRequests } from "@/services/Web3Service";
+import Request from "@/components/Request";
 
 export default function Home() {
+
+  const [requests, setRequests] = useState([]);
+  const [lastId, setLastId] = useState(0);
+
+  useEffect(() => {
+    loadRequests(lastId);
+  }, [lastId])
+
+  async function loadRequests(lastId){
+    try{
+      const result = await getOpenRequests(lastId);
+      console.log(result);
+      if(lastId === 0){
+        setRequests(result);
+      }else{
+        requests.push(...result);
+        setRequests(requests);
+      }
+    }catch(err){
+      console.error(err);
+      alert(err.message);
+    }
+  }
+
+  function btnLoadMoreClick(){
+    setLastId(Number(requests[requests.length - 1].id));
+  }
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.js file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <Header />
+      <div className="container">
+        <div className="row ps-5">
+          <p className="lead m-4">Ajude as vítimas de enchentes e demais desastres naturais do Brasil.</p>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="p-4 mx-5">
+          <div className="list-group">
+            {
+              requests && requests.length
+              ? requests.map(rq => <Request key={rq.id} data={rq}/>)
+              : <>Conecte sua carteira MetaMask no botão "Entrar" para ajudar ou pedir ajuda.</>
+            }
+          </div>
+          {
+            (requests) && (requests.length) &&  (requests.length % 10 === 0)
+            ? (
+              <div className="mt-3 text-center">
+                <button type="button" onClick={btnLoadMoreClick} className="btn btn-outline-dark btn-lg">Mais resultados</button>
+              </div>
+            )
+            : <></>
+          }
         </div>
-      </main>
-    </div>
+        <Footer />
+      </div>
+    </>
   );
 }
